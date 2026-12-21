@@ -34,6 +34,9 @@ const foam=G();for(let i=0;i<60;i++){const o=add(foam,new T.CircleGeometry(.2+i*
 // cutaway: bulkheads and ballast
 const inner=G(ship),tanks=[];for(let z=-8.4;z<9;z+=2.8)add(inner,box(3,1.8,.1),PB(0xcfd6da),0,0,z,false);
 for(const x of[-1,1])tanks.push(add(inner,box(1,.5,17),0x34d3e8,x*.9,-.65,0));
+// rain and spray
+function dots(n,size){const g=new T.BufferGeometry(),a=new Float32Array(n*3);for(let i=0;i<a.length;i++)a[i]=((Math.sin(i*91.7)*4375.5)%1)*(i%3==1?30:40);g.setAttribute('position',new T.BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xd8eef5,size,transparent:true,opacity:.7}));p.frustumCulled=false;S.add(p);return p}
+const rain=dots(3000,.12),splash=dots(500,.22);
 // stone, arrows
 const stone=add(S,new T.DodecahedronGeometry(.8),0x6c7378,4,3,3);
 function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,dir,0);add(g,new T.ConeGeometry(.5,.8,16),c,0,dir*2.3,0).rotation.z=dir<0?Math.PI:0;return g}
@@ -42,30 +45,28 @@ const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,
 // timeline: scene starts snap to the quietest moment near each target
 const acting='shock point jump shrug think cheer explain run fight cheer jump explain think explain point explain thumb smile think explain point explain explain thumb cheer warn shock run shock think explain explain fight smile shrug explain jump thumb smile'.split(' ').map(a=>a=='warn'?'point':a);
 const info=['','','Cargo ships can carry thousands of containers','','Question: weight alone, or density?','Buoyancy: the upward push of a fluid','','','Steel: about 7,850 kg per cubic metre','Same steel, more volume, more water moved','','Archimedes lived in Syracuse, about 2,200 years ago','','Upward force = weight of displaced water','','Sea water: about 1,025 kg per cubic metre','','','','Most of a hull is open space','Air: only about 1.2 kg per cubic metre','Average density must stay below sea water','Floating: buoyancy equals weight','','','Flooding adds weight inside the hull','Bulkheads limit how far water spreads','','Stability: the ship rights itself after a roll','Heavy engines and fuel sit low','Low centre of gravity helps stability','','','','Weight down, buoyancy up, in balance','','','',''];
-const shot=[16,6,0,6,1,-1,14,-1,-1,13,-1,5,5,-1,12,1,-1,8,16,11,9,17,14,0,3,7,7,4,-1,2,11,10,0,-1,1,6,8,-1,16];
-const PL=PLATES.map(u=>{if(!u)return 0;const i=new Image();i.src=u;return i});
-const spot=[170,540,360,190,530];
 const D=ENV.length/30,first=[0,1,2,7,11,16,18,24,27,32],kind=[0,1,0,8,3,2,4,5,6,7];
-const starts=first.map(i=>CAP[i][0][1]);
-const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats'];
-const shots=[[22,5,32],[10,3,13],[36,3,6],[30,-3.5,16],[20,9,26],[18,14,24],[7,1.6,36],[26,5,-44],[1,4,13]];
+const starts=CAP.map(l=>l[0][1]),line=[0,1,0,9,0,2,2,8,8,8,8,3,3,3,3,3,2,0,4,4,4,4,2,0,5,5,5,9,6,6,6,9,7,2,3,1,0,2,7];kind.length=0;kind.push(...line);
+const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats','Against the storm'];
+const shots=[[22,5,32],[10,3,13],[36,3,6],[30,-3.5,16],[20,9,26],[18,14,24],[7,1.6,36],[26,5,-44],[1,4,13],[17,3.5,24]];
 const clamp=v=>Math.min(1,Math.max(0,v)),V=new T.Vector3();
 function frame(t){let j=0;while(j<starts.length-1&&t>=starts[j+1])j++;const k=kind[j],u=t-starts[j],n=u/3.5|0,env=ENV[t*30|0]||0;
-const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=base[i*3],z=base[i*3+2];p.setY(i,.22*Math.sin(x*.35+z*.12+t*1.4)+.14*Math.sin(z*.6+t*1.9)+.07*Math.sin((x+z)*1.3+t*2.6)-.15)}p.needsUpdate=true;sg.computeVertexNormals();
+const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=base[i*3],z=base[i*3+2];p.setY(i,(k==9?5:1)*.22*Math.sin(x*.35+z*.12+t*1.4)+.14*Math.sin(z*.6+t*1.9)+.07*Math.sin((x+z)*1.3+t*2.6)-.15)}p.needsUpdate=true;sg.computeVertexNormals();
 ball8.visible=bowl.visible=k==8;ball8.position.set(-1.6,2.5-4*clamp((u-1)/3),3);bowl.position.set(1.6,.45+.08*Math.sin(t*2),3);ship.visible=k!=8;
-ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.14*Math.exp(-u/8):.02);
+ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.16*Math.exp(-u/5):k==9?.11:.02);ship.rotation.x=k==9?.05*Math.sin(t*1.5):0;
+rain.visible=k==9;rain.position.y=-(t*18%10);R.toneMappingExposure=k==9?.45+(t%3.1<.1?1:0):1;
+splash.visible=k==1||k==8||k==9;const sp=splash.geometry.attributes.position;for(let i=0;i<500;i++){const q=(t*.9+i*.137)%1,a=i*2.4,r=q*(1+i%5*.5);if(k==9)sp.setXYZ(i,Math.cos(a)*r+(i%2?2:-2),q*(1-q)*14,8+Math.sin(a)*r*2);else sp.setXYZ(i,(k==8?-1.6:4)+Math.cos(a)*r,q*(1-q)*6,3+Math.sin(a)*r)}sp.needsUpdate=true;
 const cut=k>=4&&k<=6;for(const q of[shell,top]){q.opacity=cut?.18:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
 tanks.forEach(m=>{m.scale.y=k==6?.2+clamp(u/6):.2;m.position.y=-.9+.25*m.scale.y});
-stone.visible=k==1;stone.position.y=3.5-clamp((u-1.5)/3)*7;stone.rotation.set(t,t*.7,0);
+stone.visible=k==1;stone.position.y=3.5-clamp((u-.5)/2)*7;stone.rotation.set(t,t*.7,0);
 up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(5,-.5,2);down.position.set(-5,3,2);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
 sea.material.opacity=k==3||cut?.55:.93;ship.position.z=foam.position.z=k==7?u*.7:0;
 // camera: new framing every 3.5 s with drift
 const s=shots[k],z=[1,.78,1.15][n%3]*(1.18-.025*Math.min(u,9)),a=(n%2?-.25:0)+(u%3.5)*.025;cam.position.set(s[0]*z,s[1]*z,s[2]*z).applyAxisAngle(T.Object3D.DEFAULT_UP,a);cam.lookAt(0,k==1||k==8?0:1,0);const under=cam.position.y<0;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
 R.render(S,cam);out.setTransform($('c').width/720,0,0,$('c').width/720,0,0);out.drawImage(R.domElement,0,0,W,H);
 const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0,W,H);out.globalAlpha=1}
-let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const since=t-CAP[h][0][1],im=PL[shot[h]];
-if(im&&im.complete&&im.width){out.save();out.globalAlpha=clamp(since/.25+.2);out.filter='blur(22px) brightness(.45)';out.drawImage(im,-200,-40,1120,1360);out.filter='none';
-const zm=1.12+since*.025,w=Math.max(720,Math.min(1100,800*im.width/im.height))*zm,hh=w*im.height/im.width,dx=(h%2?1:-1)*(30-since*12);out.shadowColor='#000';out.shadowBlur=40;out.drawImage(im,360-w/2+dx,540-hh/2,w,hh);out.restore()}
+let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const since=t-CAP[h][0][1];
+
 const vg=out.createRadialGradient(360,560,260,360,640,860);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,8,18,.7)');out.fillStyle=vg;out.fillRect(0,0,720,1280);
 out.fillStyle='rgba(255,220,160,.35)';for(let i=0;i<70;i++){out.beginPath();out.arc((i*137+t*(6+i%5*3))%720,(i*89+1280-t*(4+i%7))%1280,1+i%3*.7,0,7);out.fill()}
 out.globalAlpha=$('cPill').checked?1:0;

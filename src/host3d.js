@@ -2,10 +2,10 @@ import * as T from 'three';
 const R=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setSize(1080,930,false);
 const S=new T.Scene(),cam=new T.PerspectiveCamera(25,720/620,.1,50);cam.position.set(0,2.9,12.6);cam.lookAt(0,2.6,0);
 S.add(new T.HemisphereLight(0xfff2e0,0x40304a,2));const L=new T.DirectionalLight(0xffffff,1.6);L.position.set(3,5,6);S.add(L);
-const g=new T.DataTexture(new Uint8Array([120,200,255]),3,1,T.RedFormat);g.needsUpdate=true;
-const M=c=>new T.MeshToonMaterial({color:c,gradientMap:g}),ink=new T.MeshBasicMaterial({color:0x160b0c,side:T.BackSide});
+const M=(c,r=.7)=>new T.MeshStandardMaterial({color:c,roughness:r}),ink=new T.MeshBasicMaterial({color:0x160b0c,side:T.BackSide});
+R.toneMapping=T.ACESFilmicToneMapping;const rim=new T.DirectionalLight(0xff9a4a,3);rim.position.set(-4,3,-4);S.add(rim);
 const red=M(0x9c1634),skin=M(0xf0ad7c),hair=M(0x331c15),jean=M(0x3a5f96),white=M(0xf6f4f0),black=M(0x17161a),lip=M(0x55101a),iris=M(0x4a2414);
-function add(p,geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,line=true){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);
+function add(p,geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,line=false){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);
 if(line){const k=new T.Mesh(geo,ink);k.scale.setScalar(1.06);o.add(k)}return o}
 const J=(p,x=0,y=0,z=0)=>{const j=new T.Group();j.position.set(x,y,z);p.add(j);return j};
 const ball=new T.SphereGeometry(1,28,20),cap=(r,l)=>new T.CapsuleGeometry(r,l,8,16);
@@ -13,7 +13,7 @@ const root=J(S),hips=J(root,0,1.25),spine=J(hips);
 add(spine,cap(.36,.45),red,0,.52,0,1.12,1,.8);add(spine,ball,red,0,.95,-.26,.36,.26,.22);add(spine,ball,white,0,.98,.2,.15,.1,.1);
 add(spine,new T.BoxGeometry(.52,.24,.08),red,0,.28,.29);
 for(const x of[-.1,.1])add(spine,cap(.018,.36),white,x,.68,.34,1,1,1,false);
-const arm=d=>{const s=J(spine,d*.46,.86);add(s,cap(.13,.32),red,0,-.22);const e=J(s,0,-.45);add(e,cap(.115,.28),red,0,-.18);
+const arm=d=>{const s=J(spine,d*.46,.86);add(s,cap(.13,.32),red,0,-.22);const e=J(s,0,-.45);add(e,cap(.125,.08),red,0,-.06);add(e,cap(.085,.28),skin,0,-.26);
 if(d>0){add(e,new T.CylinderGeometry(.13,.13,.09,20),black,0,-.36)}const h=J(e,0,-.48);add(h,ball,skin,0,0,0,.12,.14,.09);
 const f=[0,1,2,3].map(i=>add(h,cap(.028,.09),skin,(i-1.5)*.055,-.15));const th=add(h,cap(.032,.08),skin,-d*.12,-.04);th.rotation.z=d*.7;return{s,e,f,th}};
 const leg=d=>{const s=J(hips,d*.2);add(s,cap(.17,.34),jean,0,-.3);const e=J(s,0,-.6);add(e,cap(.14,.36),jean,0,-.27);
@@ -21,9 +21,15 @@ add(e,ball,white,0,-.56,.1,.19,.12,.33);add(e,ball,red,0,-.55,.0,.2,.1,.18,false
 const arms=[arm(-1),arm(1)],legs=[leg(-1),leg(1)];
 const head=J(spine,0,1.6);add(head,ball,skin,0,0,0,.5,.56,.48);
 for(const x of[-.5,.5])add(head,ball,skin,x,-.02,0,.1,.14,.07);
-add(head,new T.SphereGeometry(1,28,14,0,Math.PI*2,Math.PI*.64,Math.PI*.36),hair,0,.01,.015,.515,.575,.5);
-add(head,ball,hair,0,.2,-.12,.54,.45,.47);
-const cone=new T.ConeGeometry(.15,.42,10);for(let i=0;i<34;i++){const a=i*2.4,r=.1+(i%6)*.075,x=Math.cos(a)*r,z=Math.sin(a)*r-.08,o=add(head,cone,hair,x,.6-r*r*.9,z);o.rotation.set(z*1.3+.2,0,-x*1.5-.5);add(head,ball,hair,x,.52-r*.45,z,.16,.14,.16,false)}
+add(head,new T.SphereGeometry(1,32,14,0,Math.PI*2,Math.PI*.73,Math.PI*.27),hair,0,.005,.012,.512,.572,.495);
+add(head,new T.TorusGeometry(.43,.045,8,40,Math.PI),hair,0,-.14,.19,1,.95,1).rotation.z=Math.PI;add(head,ball,hair,0,-.47,.34,.14,.09,.1);
+for(const d of[-1,1])add(head,cap(.035,.22),hair,d*.455,-.03,.14);
+add(head,ball,hair,0,.22,-.1,.53,.43,.48);
+const curl=new T.TorusGeometry(.1,.042,8,18,4.4);for(let i=0;i<150;i++){const y=1-i/150*1.05,r=Math.sqrt(1-y*y),a=i*2.39996,x=Math.cos(a)*r,z=Math.sin(a)*r;
+if(z>.45&&y<.62)continue;const o=add(head,curl,hair,x*.54,.06+y*.56,z*.5-.03);o.lookAt(0,0,0);o.rotateZ(i*1.7);o.scale.setScalar(.8+(i%5)*.11)}
+for(let i=0;i<9;i++){const o=add(head,curl,hair,-.28+i*.07,.52+Math.sin(i*.4)*.09,.34);o.rotation.set(.3,.5,i*.5);o.scale.setScalar(1.25)}
+for(const d of[-1,1])add(head,new T.TorusGeometry(.055,.018,8,16),skin,d*.53,-.02,.05).rotation.y=d*1.3;add(head,cap(.038,.14),skin,0,.02,.47);
+add(spine,new T.TorusGeometry(.24,.09,10,28),red,0,1,-.02).rotation.x=1.45;
 add(head,ball,skin,0,-.08,.49,.075,.11,.09);
 for(const d of[-1,1])add(head,cap(.035,.14),hair,d*.09,-.21,.49,1,1,1,false).rotation.z=d*1.25;
 const eyes=[-1,1].map(d=>{const e=J(head,d*.19,.07,.42);add(e,ball,white,0,0,0,.13,.15,.08);const p=J(e,0,0,.075);add(p,ball,iris,0,0,0,.062,.07,.025,false);add(p,ball,white,.022,.028,.024,.018,.018,.008,false);
