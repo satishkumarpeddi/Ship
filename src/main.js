@@ -38,16 +38,10 @@ const stone=add(S,new T.DodecahedronGeometry(.8),0x6c7378,4,3,3);
 function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,dir,0);add(g,new T.ConeGeometry(.5,.8,16),c,0,dir*2.3,0).rotation.z=dir<0?Math.PI:0;return g}
 const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
 const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
-// host on a jetty
-const host=G();add(host,box(2.6,.3,2),0x8b5a36,0,-.15,0);
-for(const x of[-.22,.22]){add(host,cap(.16,.8),0x35588c,x,.56,0);add(host,box(.3,.18,.5),0xf4f4f4,x,.1,.08)}
-add(host,cap(.45,.6),0x9c1634,0,1.55,0);for(const x of[-.13,.13])add(host,box(.04,.45,.04),0xffffff,x,1.6,.46,false);
-const arms=[-1,1].map(d=>{const a=G(host);a.position.set(d*.52,1.9,0);add(a,cap(.13,.65),0x9c1634,0,-.4,0);add(a,ball(.15),0xe8a878,0,-.9,0);if(d>0)add(a,box(.3,.12,.3),0x111111,0,-.72,0);return a});
-const head=G(host);head.position.y=2.7;add(head,ball(.55),0xe8a878);add(head,ball(.4),0x2b1710,0,-.25,.16).scale.set(1.1,.7,1);add(head,ball(.34),0xe8a878,0,-.12,.3,false);
-for(let i=0;i<18;i++){const a=i*2.4,r=.12+(i%5)*.09;add(head,ball(.22),0x2b1710,Math.cos(a)*r,.52-r*.3+(i%3)*.06,Math.sin(a)*r-.08)}
-const eyes=[-.19,.19].map(x=>{const e=G(head);e.position.set(x,.08,.5);add(e,ball(.13),0xffffff);add(e,ball(.065),0x3a1d10,0,0,.11,false);add(head,box(.24,.06,.06),0x2b1710,x,.29,.53,false);return e});
-const mouth=add(head,ball(.12),0x4a0d12,0,-.2,.6,false);
 // timeline: scene starts snap to the quietest moment near each target
+// 2D host: one pose per narration line
+const P={};for(const k in POSES){P[k]=new Image();P[k].src=POSES[k]}
+const acting='explain think shock shrug think point explain explain warn cheer laugh think explain point thumb explain point laugh think explain point explain thumb cheer warn shock warn shrug explain point think warn think shrug explain laugh cross thumb cheer'.split(' ');
 const D=ENV.length/30,first=[0,1,2,7,11,16,18,24,27,32],kind=[0,1,0,8,3,2,4,5,6,7];
 const starts=first.map(i=>CAP[i][0][1]);
 const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats'];
@@ -64,15 +58,12 @@ up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.posi
 sea.material.opacity=k==3||cut?.55:.93;ship.position.z=foam.position.z=k==7?u*.7:0;
 // camera: new framing every 3.5 s with drift
 const s=shots[k],z=[1,.78,1.15][n%3],a=(n%2?-.25:0)+(u%3.5)*.025;cam.position.set(s[0]*z,s[1]*z,s[2]*z).applyAxisAngle(T.Object3D.DEFAULT_UP,a);cam.lookAt(0,k==1||k==8?0:1,0);const under=cam.position.y<0;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
-// host stays in the lower left third of the view, above the lower 22%
-V.set(-.52,-.5,.5).unproject(cam).sub(cam.position).normalize();host.position.copy(cam.position).addScaledVector(V,11);
-host.scale.setScalar(.9);host.rotation.y=Math.atan2(cam.position.x-host.position.x,cam.position.z-host.position.z)+.2*Math.sin(t*.7);
-mouth.scale.set(1,.15+env*.9,.4);const bl=(t%3.7)<.14?.1:1;eyes.forEach(e=>e.scale.y=bl);
-head.rotation.set(env*.08,.15*Math.sin(t*.9),.05*Math.sin(t*1.4));
-const point=n%2;arms[1].rotation.z=point?2.1:.25+env*.5;arms[0].rotation.z=point?-.2:-.25-env*.5;
 R.render(S,cam);out.setTransform(1.5,0,0,1.5,0,0);out.drawImage(R.domElement,0,0,W,H);
 const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0,W,H);out.globalAlpha=1}
 out.font='bold 40px sans-serif';out.textAlign='center';const w=out.measureText(pills[k]).width+56;out.fillStyle='#fff';out.beginPath();out.roundRect(360-w/2,120,w,76,38);out.fill();out.fillStyle='#10222e';out.fillText(pills[k],360,172);
+// host sits on the bottom edge, below the captions; bobs with the voice
+let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const im=P[acting[h]||'explain'];
+if(im.complete&&im.width){const pop=1+.05*(1-clamp((t-CAP[h][0][1])/.2)),hh=255*pop*(1+env*.025),ww=hh*im.width/im.height;out.drawImage(im,360-ww/2,H-hh,ww,hh)}
 // captions: 3 words at a time, spoken word in orange
 let l=0;while(l<CAP.length-1&&t>=CAP[l+1][0][1])l++;const ws=CAP[l];let i=0;while(i<ws.length-1&&t>=ws[i+1][1])i++;
 const ch=ws.slice(i-i%3,i-i%3+3);out.font='bold 44px "Noto Sans Telugu",sans-serif';out.textAlign='left';
