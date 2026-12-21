@@ -10,7 +10,7 @@ const S=new T.Scene(),cam=new T.PerspectiveCamera(45,W/H,.1,300);
 const hemi=new T.HemisphereLight(0xbfe4ff,0x1b4a55,1.6);S.add(hemi);const fill=new T.DirectionalLight(0x5fa8ff,.8);fill.position.set(18,8,14);S.add(fill);const sun=new T.DirectionalLight(0xffd9a0,2);sun.position.set(5,9,7);S.add(sun);
 const grad=new T.DataTexture(new Uint8Array([90,170,255]),3,1,T.RedFormat);grad.needsUpdate=true;
 const M=(c,o)=>new T.MeshToonMaterial({color:c,gradientMap:grad,...o}),ink=new T.MeshBasicMaterial({color:0x140c10,side:T.BackSide});
-function add(p,g,c,x=0,y=0,z=0,line=true){const m=new T.Mesh(g,c.isMaterial?c:M(c));m.position.set(x,y,z);p.add(m);if(line){const o=new T.Mesh(g,ink);o.scale.setScalar(1.05);m.add(o)}return m}
+function add(p,g,c,x=0,y=0,z=0,line=true){const m=new T.Mesh(g,c.isMaterial?c:M(c));m.position.set(x,y,z);p.add(m);if(line){const o=new T.Mesh(g,ink.clone());o.scale.setScalar(1.05);m.add(o)}return m}
 const G=p=>{const g=new T.Group();(p||S).add(g);return g};
 const box=(x,y,z)=>new T.BoxGeometry(x,y,z),ball=r=>new T.SphereGeometry(r,24,16),cap=(r,l)=>new T.CapsuleGeometry(r,l,6,12);
 // sky, haze and reflections
@@ -23,7 +23,7 @@ const sky=new T.Mesh(new T.SphereGeometry(250,32,24),new T.ShaderMaterial({side:
 vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
 fragmentShader:'varying vec3 d;void main(){float h=max(d.y,0.);vec3 c=mix(vec3(.75,.5,.32),vec3(.04,.14,.3),pow(h,.45));vec2 u=d.xz/(h+.12);float n=0.,a=.5;for(int i=0;i<5;i++){n+=a*sin(u.x*1.3+sin(u.y*1.7))*sin(u.y*1.1+sin(u.x*.9));u=u*2.03+1.7;a*=.55;}c=mix(c,vec3(1.,.72,.52),smoothstep(0.,.55,n)*smoothstep(0.,.12,h)*.75);float q=max(dot(d,normalize(vec3(-.6,.18,-.75))),0.);c+=vec3(1.,.65,.3)*(pow(q,600.)*3.+pow(q,12.)*.35);gl_FragColor=vec4(c,1.);}'}));
 const env=new T.Scene();env.add(sky.clone());S.environment=new T.PMREMGenerator(R).fromScene(env).texture;S.add(sky);
-const haze=new T.Color(0x8a7a70),deep=new T.Color(0x06222e);S.fog=new T.Fog(haze,70,240);
+const key=new T.DirectionalLight(0xffe4c4,1.7);S.add(key);const haze=new T.Color(0x8a7a70),deep=new T.Color(0x06222e);S.fog=new T.Fog(haze,70,240);
 sun.position.set(-20,18,-12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:80});
 const sg=new T.PlaneGeometry(600,600,400,400);sg.rotateX(-Math.PI/2);
 const U={t:{value:0},A:{value:1},op:{value:1},sz:{value:0},sh:{value:1},sun:{value:new T.Vector3(-.6,.18,-.75).normalize()}};
@@ -76,6 +76,7 @@ const stone=add(S,new T.DodecahedronGeometry(.8),0x6c7378,4,3,3);
 function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,dir,0);add(g,new T.ConeGeometry(.5,.8,16),c,0,dir*2.3,0).rotation.z=dir<0?Math.PI:0;return g}
 const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
 const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
+for(const g of[up,down])g.traverse(o=>{if(o.isMesh){o.material.depthTest=false;o.material.transparent=true;o.renderOrder=o.material.side===T.BackSide?8:9}});
 // timeline: scene starts snap to the quietest moment near each target
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new T.Vector2(540,960),.42,.5,.82));comp.addPass(new OutputPass());
 // camera per scene: [angle0,angle1,height0,height1,distance0,distance1,targetX,targetY,targetZ,fov]
@@ -102,11 +103,11 @@ splash.visible=k==1||k==8||k==9;const sp=splash.geometry.attributes.position;for
 const cut=k>=4&&k<=6;for(const q of[shell,top]){q.opacity=cut?.42:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
 tanks.forEach(m=>{m.scale.y=k==6?.2+clamp(u/6):.2;m.position.y=-.9+.25*m.scale.y});
 stone.visible=k==1;stone.position.y=3.5-clamp((u-.5)/2)*7;stone.rotation.set(t,t*.7,0);
-up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(5,-.5,2);down.position.set(-5,3,2);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
+up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(k==7?5:3,-.5,k==7?2:5);down.position.set(k==7?-5:3,5,k==7?2:-5);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
 U.op.value=k==3||cut?.5:1;sea.material.depthWrite=!(k==3||cut);ship.position.z=foam.position.z=k==7?u*.7:0;
 // camera: new framing every 3.5 s with drift
 const v=MOVE[k],dur=(starts[j+1]||D)-starts[j],q0=clamp(u/dur),e=q0*q0*(3-2*q0),mix=(a,b)=>a+(b-a)*e,az=mix(v[0],v[1])+Math.sin(t*.6)*.012,dist=mix(v[4],v[5]),jit=k==9?.35:.04;
-cam.position.set(v[6]+Math.sin(az)*dist+Math.sin(t*13)*jit,mix(v[2],v[3])+Math.sin(t*17)*jit,v[8]+Math.cos(az)*dist);cam.fov=v[9]-2*e;cam.updateProjectionMatrix();cam.lookAt(v[6],v[7],v[8]);cam.updateMatrixWorld();
+cam.position.set(v[6]+Math.sin(az)*dist+Math.sin(t*13)*jit,mix(v[2],v[3])+Math.sin(t*17)*jit,v[8]+Math.cos(az)*dist);cam.fov=v[9]-2*e;cam.updateProjectionMatrix();cam.lookAt(v[6],v[7],v[8]);key.position.set(cam.position.x-v[6]+6,10,cam.position.z-v[8]);cam.updateMatrixWorld();
 const lt=LIGHT[k];sun.color.setHex(lt[0]);sun.intensity=lt[1];hemi.intensity=lt[2];sun.position.set(-20+Math.sin(t*.15)*8,18,-12);R.toneMappingExposure=lt[3]*.82+(k==9&&t%3.1<.12?1.3:0);
 const under=cam.position.y<0;U.sz.value=ship.position.z;U.sh.value=ship.visible?1:0;shafts.visible=under||k==1;
 bub.visible=under||k==1||k==8;for(let i=0;i<260;i++){const q=(t*(.12+i%5*.03)+i*.618)%1,near=k==1||k==8,cx=k==1?4:k==8?-1.6:Math.sin(i*12.9)*14,cz=near?3:Math.cos(i*7.3)*16;bm.makeScale(.4+i%4*.4,.4+i%4*.4,.4+i%4*.4).setPosition(cx+Math.sin(t*2+i)*(near?.6:.3),-7+q*7,cz+(near?Math.cos(i)*.6:0));bub.setMatrixAt(i,bm)}bub.instanceMatrix.needsUpdate=true;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
