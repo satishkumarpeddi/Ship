@@ -15,6 +15,7 @@ const G=p=>{const g=new T.Group();(p||S).add(g);return g};
 const box=(x,y,z)=>new T.BoxGeometry(x,y,z),ball=r=>new T.SphereGeometry(r,24,16),cap=(r,l)=>new T.CapsuleGeometry(r,l,6,12);
 // sky, haze and reflections
 function tex(fn,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,v=fn(x/256*6.2832,y/256*6.2832,x,y);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);const q=new T.CanvasTexture(c);q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(rx,ry);return q}
+S.environmentIntensity=.75;
 const ripple=tex((u,v)=>128+34*Math.sin(3*u+5*v)+28*Math.sin(7*u-4*v)+22*Math.sin(13*u+11*v+2*Math.sin(3*v))+16*Math.sin(23*v-17*u),17,13),
 plate=tex((u,v,x,y)=>(x%64<2||y%32<2?60:165)+((x*37+y*91)%23),3,3),ribs=tex(u=>128+110*Math.sin(u*14),1,1);
 const PB=(c,r=.55,me=.35,o)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me,...o});
@@ -25,7 +26,7 @@ const env=new T.Scene();env.add(sky.clone());S.environment=new T.PMREMGenerator(
 const haze=new T.Color(0x8a7a70),deep=new T.Color(0x06222e);S.fog=new T.Fog(haze,70,240);
 sun.position.set(-20,18,-12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:80});
 const sg=new T.PlaneGeometry(500,500,220,220);sg.rotateX(-Math.PI/2);
-const sea=new T.Mesh(sg,PB(0x0a3f55,.24,.3,{bumpMap:ripple,bumpScale:3,transparent:true,opacity:.9,side:T.DoubleSide})),base=sg.attributes.position.array.slice();sea.receiveShadow=true;S.add(sea);
+const sea=new T.Mesh(sg,PB(0x07384f,.34,.2,{envMapIntensity:.35,bumpMap:ripple,bumpScale:3,transparent:true,opacity:.9,side:T.DoubleSide})),base=sg.attributes.position.array.slice();sea.receiveShadow=true;S.add(sea);
 // ship: long tapered hull, stacked containers, bridge at the stern
 function part(p,g,mat,x,y,z){const o=add(p,g,mat,x,y,z,false);o.castShadow=o.receiveShadow=true;return o}
 function hull(y0,y1,mat){const g=new T.BoxGeometry(4,y1-y0,24,8,4,60);g.translate(0,(y0+y1)/2,0);const a=g.attributes.position;
@@ -55,7 +56,7 @@ const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPas
 // camera per scene: [angle0,angle1,height0,height1,distance0,distance1,targetX,targetY,targetZ,fov]
 const MOVE=[[.2,.95,26,8,48,34,0,1,0,45],[1.2,.75,5,2.5,15,10,4,.5,3,42],[1.6,1.15,3,8,42,31,0,1,0,45],[1.25,1.95,-2.5,-5,34,23,0,-.5,0,50],[.65,1.35,19,11,34,22,0,0,0,42],[.35,1.05,23,8,29,19,0,0,0,42],[0,.3,2,6,40,30,0,1.5,0,45],[2.7,3.05,5,18,22,55,0,1,0,48],[-.3,.3,6,3,16,12,0,.3,3,42],[.85,.3,1.5,5,32,22,0,1,0,55]];
 // light per scene: [sun colour,sun power,sky power,exposure]
-const LIGHT=[[0xffc27a,3,1.3,1],[0xffe2b0,2.6,1.6,1.05],[0xfff0d0,2.4,1.8,1.05],[0x7fd8ff,2,2.2,1.25],[0xffd9a0,2.2,2,1.1],[0xffc890,2.8,1.5,1.05],[0xff9a55,3.2,1,1],[0xff8a40,3.4,1,1],[0xffe8c0,2.8,1.7,1.05],[0x8fa8c8,1.2,.7,.55]];
+const LIGHT=[[0xffc27a,3,1.3,1],[0xffe2b0,1.4,1.6,1.05],[0xfff0d0,2.4,1.8,1.05],[0x7fd8ff,2,2.2,1.25],[0xffd9a0,1.3,2,1.1],[0xffc890,1.6,1.5,1.05],[0xff9a55,3.2,1,1],[0xff8a40,3.4,1,1],[0xffe8c0,1.6,1.7,1.05],[0x8fa8c8,1.2,.7,.55]];
 // emotion per line -> pose
 const POSEOF={happy:'explain',excited:'cheer',surprised:'shock',thinking:'think',confused:'shrug',angry:'warn',serious:'cross',laugh:'laugh',proud:'thumb',sad:'think',worried:'shrug',fear:'shock',love:'cheer',point:'point'};
 const EMO='surprised point sad angry confused excited happy excited thinking surprised excited thinking happy serious proud happy happy laugh confused happy thinking point happy proud serious fear worried thinking confused point serious fear thinking sad happy love thinking proud love'.split(' ');
