@@ -1,9 +1,13 @@
 import * as T from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const W=720,H=1280,$=id=>document.getElementById(id),au=$('a'),out=$('c').getContext('2d');
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1080,1920,false);R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(45,W/H,.1,300);
-S.add(new T.HemisphereLight(0xbfe4ff,0x1b4a55,1.6));const sun=new T.DirectionalLight(0xffd9a0,2);sun.position.set(5,9,7);S.add(sun);
+const hemi=new T.HemisphereLight(0xbfe4ff,0x1b4a55,1.6);S.add(hemi);const fill=new T.DirectionalLight(0x5fa8ff,.8);fill.position.set(18,8,14);S.add(fill);const sun=new T.DirectionalLight(0xffd9a0,2);sun.position.set(5,9,7);S.add(sun);
 const grad=new T.DataTexture(new Uint8Array([90,170,255]),3,1,T.RedFormat);grad.needsUpdate=true;
 const M=(c,o)=>new T.MeshToonMaterial({color:c,gradientMap:grad,...o}),ink=new T.MeshBasicMaterial({color:0x140c10,side:T.BackSide});
 function add(p,g,c,x=0,y=0,z=0,line=true){const m=new T.Mesh(g,c.isMaterial?c:M(c));m.position.set(x,y,z);p.add(m);if(line){const o=new T.Mesh(g,ink);o.scale.setScalar(1.05);m.add(o)}return m}
@@ -11,7 +15,7 @@ const G=p=>{const g=new T.Group();(p||S).add(g);return g};
 const box=(x,y,z)=>new T.BoxGeometry(x,y,z),ball=r=>new T.SphereGeometry(r,24,16),cap=(r,l)=>new T.CapsuleGeometry(r,l,6,12);
 // sky, haze and reflections
 function tex(fn,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,v=fn(x/256*6.2832,y/256*6.2832,x,y);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);const q=new T.CanvasTexture(c);q.wrapS=q.wrapT=T.RepeatWrapping;q.repeat.set(rx,ry);return q}
-const ripple=tex((u,v)=>128+34*Math.sin(3*u+5*v)+28*Math.sin(7*u-4*v)+22*Math.sin(13*u+11*v+2*Math.sin(3*v))+16*Math.sin(23*v-17*u),45,45),
+const ripple=tex((u,v)=>128+34*Math.sin(3*u+5*v)+28*Math.sin(7*u-4*v)+22*Math.sin(13*u+11*v+2*Math.sin(3*v))+16*Math.sin(23*v-17*u),17,13),
 plate=tex((u,v,x,y)=>(x%64<2||y%32<2?60:165)+((x*37+y*91)%23),3,3),ribs=tex(u=>128+110*Math.sin(u*14),1,1);
 const PB=(c,r=.55,me=.35,o)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:me,...o});
 const sky=new T.Mesh(new T.SphereGeometry(250,32,24),new T.ShaderMaterial({side:T.BackSide,fog:false,
@@ -21,7 +25,7 @@ const env=new T.Scene();env.add(sky.clone());S.environment=new T.PMREMGenerator(
 const haze=new T.Color(0x8a7a70),deep=new T.Color(0x06222e);S.fog=new T.Fog(haze,70,240);
 sun.position.set(-20,18,-12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,far:80});
 const sg=new T.PlaneGeometry(500,500,220,220);sg.rotateX(-Math.PI/2);
-const sea=new T.Mesh(sg,PB(0x0a3f55,.12,.55,{bumpMap:ripple,bumpScale:5,transparent:true,opacity:.9,side:T.DoubleSide})),base=sg.attributes.position.array.slice();sea.receiveShadow=true;S.add(sea);
+const sea=new T.Mesh(sg,PB(0x0a3f55,.24,.3,{bumpMap:ripple,bumpScale:3,transparent:true,opacity:.9,side:T.DoubleSide})),base=sg.attributes.position.array.slice();sea.receiveShadow=true;S.add(sea);
 // ship: long tapered hull, stacked containers, bridge at the stern
 function part(p,g,mat,x,y,z){const o=add(p,g,mat,x,y,z,false);o.castShadow=o.receiveShadow=true;return o}
 function hull(y0,y1,mat){const g=new T.BoxGeometry(4,y1-y0,24,8,4,60);g.translate(0,(y0+y1)/2,0);const a=g.attributes.position;
@@ -47,6 +51,14 @@ function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,di
 const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
 const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
 // timeline: scene starts snap to the quietest moment near each target
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new T.Vector2(540,960),.42,.5,.82));comp.addPass(new OutputPass());
+// camera per scene: [angle0,angle1,height0,height1,distance0,distance1,targetX,targetY,targetZ,fov]
+const MOVE=[[.2,.95,26,8,48,34,0,1,0,45],[1.2,.75,5,2.5,15,10,4,.5,3,42],[1.6,1.15,3,8,42,31,0,1,0,45],[1.25,1.95,-2.5,-5,34,23,0,-.5,0,50],[.65,1.35,19,11,34,22,0,0,0,42],[.35,1.05,23,8,29,19,0,0,0,42],[0,.3,2,6,40,30,0,1.5,0,45],[2.7,3.05,5,18,22,55,0,1,0,48],[-.3,.3,6,3,16,12,0,.3,3,42],[.85,.3,1.5,5,32,22,0,1,0,55]];
+// light per scene: [sun colour,sun power,sky power,exposure]
+const LIGHT=[[0xffc27a,3,1.3,1],[0xffe2b0,2.6,1.6,1.05],[0xfff0d0,2.4,1.8,1.05],[0x7fd8ff,2,2.2,1.25],[0xffd9a0,2.2,2,1.1],[0xffc890,2.8,1.5,1.05],[0xff9a55,3.2,1,1],[0xff8a40,3.4,1,1],[0xffe8c0,2.8,1.7,1.05],[0x8fa8c8,1.2,.7,.55]];
+// emotion per line -> pose
+const POSEOF={happy:'explain',excited:'cheer',surprised:'shock',thinking:'think',confused:'shrug',angry:'warn',serious:'cross',laugh:'laugh',proud:'thumb',sad:'think',worried:'shrug',fear:'shock',love:'cheer',point:'point'};
+const EMO='surprised point sad angry confused excited happy excited thinking surprised excited thinking happy serious proud happy happy laugh confused happy thinking point happy proud serious fear worried thinking confused point serious fear thinking sad happy love thinking proud love'.split(' ');
 const P={};for(const n in HOST){P[n]=new Image();P[n].src=HOST[n]}
 const acting='shock point jump shrug think cheer explain run fight cheer jump explain think explain point explain thumb smile think explain point explain explain thumb cheer warn shock run shock think explain explain fight smile shrug explain jump thumb smile'.split(' ').map(a=>a=='warn'?'point':a);
 const info=['','','Cargo ships can carry thousands of containers','','Question: weight alone, or density?','Buoyancy: the upward push of a fluid','','','Steel: about 7,850 kg per cubic metre','Same steel, more volume, more water moved','','Archimedes lived in Syracuse, about 2,200 years ago','','Upward force = weight of displaced water','','Sea water: about 1,025 kg per cubic metre','','','','Most of a hull is open space','Air: only about 1.2 kg per cubic metre','Average density must stay below sea water','Floating: buoyancy equals weight','','','Flooding adds weight inside the hull','Bulkheads limit how far water spreads','','Stability: the ship rights itself after a roll','Heavy engines and fuel sit low','Low centre of gravity helps stability','','','','Weight down, buoyancy up, in balance','','','',''];
@@ -57,7 +69,7 @@ const shots=[[22,5,32],[10,3,13],[36,3,6],[30,-3.5,16],[20,9,26],[18,14,24],[7,1
 const clamp=v=>Math.min(1,Math.max(0,v)),V=new T.Vector3();
 function frame(t){let j=0;while(j<starts.length-1&&t>=starts[j+1])j++;const k=kind[j],u=t-starts[j],n=u/3.5|0,env=ENV[t*30|0]||0;
 const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=base[i*3],z=base[i*3+2];p.setY(i,(k==9?5:1)*.22*Math.sin(x*.35+z*.12+t*1.4)+.14*Math.sin(z*.6+t*1.9)+.07*Math.sin((x+z)*1.3+t*2.6)-.15)}p.needsUpdate=true;sg.computeVertexNormals();
-ball8.visible=bowl.visible=k==8;ball8.position.set(-1.6,2.5-4*clamp((u-1)/3),3);bowl.position.set(1.6,.45+.08*Math.sin(t*2),3);ship.visible=k!=8;
+ball8.visible=bowl.visible=k==8;ball8.position.set(-1.6,2.5-4*clamp((u-1)/3),3);bowl.position.set(1.6,.45+.08*Math.sin(t*2),3);ship.visible=k!=8&&k!=1;
 ripple.offset.set(t*.012,t*.02);
 ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.16*Math.exp(-u/5):k==9?.11:.02);ship.rotation.x=k==9?.05*Math.sin(t*1.5):0;
 rain.visible=k==9;rain.position.y=-(t*18%10);R.toneMappingExposure=k==9?.45+(t%3.1<.1?1:0):1;
@@ -68,21 +80,31 @@ stone.visible=k==1;stone.position.y=3.5-clamp((u-.5)/2)*7;stone.rotation.set(t,t
 up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(5,-.5,2);down.position.set(-5,3,2);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
 sea.material.opacity=k==3||cut?.55:.93;ship.position.z=foam.position.z=k==7?u*.7:0;
 // camera: new framing every 3.5 s with drift
-const s=shots[k],z=[1,.78,1.15][n%3]*(1.18-.025*Math.min(u,9)),a=(n%2?-.25:0)+(u%3.5)*.025;cam.position.set(s[0]*z,s[1]*z,s[2]*z).applyAxisAngle(T.Object3D.DEFAULT_UP,a);cam.lookAt(0,k==1||k==8?0:1,0);const under=cam.position.y<0;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
-R.render(S,cam);out.setTransform($('c').width/720,0,0,$('c').width/720,0,0);out.drawImage(R.domElement,0,0,W,H);
+const v=MOVE[k],dur=(starts[j+1]||D)-starts[j],q0=clamp(u/dur),e=q0*q0*(3-2*q0),mix=(a,b)=>a+(b-a)*e,az=mix(v[0],v[1])+Math.sin(t*.6)*.012,dist=mix(v[4],v[5]),jit=k==9?.35:.04;
+cam.position.set(v[6]+Math.sin(az)*dist+Math.sin(t*13)*jit,mix(v[2],v[3])+Math.sin(t*17)*jit,v[8]+Math.cos(az)*dist);cam.fov=v[9]-2*e;cam.updateProjectionMatrix();cam.lookAt(v[6],v[7],v[8]);cam.updateMatrixWorld();
+const lt=LIGHT[k];sun.color.setHex(lt[0]);sun.intensity=lt[1];hemi.intensity=lt[2];sun.position.set(-20+Math.sin(t*.15)*8,18,-12);R.toneMappingExposure=lt[3]*.82+(k==9&&t%3.1<.12?1.3:0);
+const under=cam.position.y<0;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
+comp.render();out.setTransform($('c').width/720,0,0,$('c').width/720,0,0);out.drawImage(R.domElement,0,0,W,H);
 const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0,W,H);out.globalAlpha=1}
 let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const since=t-CAP[h][0][1];
 
 const vg=out.createRadialGradient(360,560,260,360,640,860);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,8,18,.7)');out.fillStyle=vg;out.fillRect(0,0,720,1280);
 out.fillStyle='rgba(255,220,160,.35)';for(let i=0;i<70;i++){out.beginPath();out.arc((i*137+t*(6+i%5*3))%720,(i*89+1280-t*(4+i%7))%1280,1+i%3*.7,0,7);out.fill()}
 out.globalAlpha=1;
-if($('cHost').checked){const spots=[130,590,360,170,550],from=h?spots[(h-1)%5]:-80,to=spots[h%5],act=acting[h],dur=Math.max(.6,Math.abs(to-from)/(act=='run'?460:240)),q=clamp(since/dur),x=from+(to-from)*q,env=au.paused?0:ENV[t*30|0]||0;
-if(q<1||act=='jump'){const im=P.full;if(im.width){const move=q<1,f=act=='run'?15:9,sn=Math.sin(t*f),jy=move?Math.abs(sn)*7:Math.abs(Math.sin(t*5))*55,H0=250,k=H0/im.height,W0=im.width*k,cut=.57;
-out.save();out.translate(x,1268-jy);out.rotate(move?sn*.03+(act=='run'?Math.sign(to-from)*.1:0):0);
-for(const d of[0,1]){const lift=move?Math.max(0,d?sn:-sn)*14:0;out.drawImage(im,d*im.width/2,im.height*cut,im.width/2,im.height*(1-cut),-W0/2+d*W0/2,-H0*(1-cut)-lift,W0/2,H0*(1-cut))}
-out.drawImage(im,0,0,im.width,im.height*cut+2,-W0/2,-H0,W0,H0*cut+2*k);out.restore()}}
-else{const key={fight:'warn',smile:'thumb',run:'point'}[act]||act,im=P[key]||P.explain;if(im.width){const hh=170*(1+env*.035)*(1+.06*(1-clamp((since-dur)/.2))),ww=hh*im.width/im.height,sh=act=='fight'?Math.sin(t*22)*9:0;
-out.save();out.translate(x+sh,1280);out.rotate(Math.sin(t*2.4)*.02+env*.02);out.drawImage(im,-ww/2,-hh,ww,hh);out.restore()}}}
+if($('cHost').checked){const spots=[130,590,360,170,550],from=h?spots[(h-1)%5]:-80,to=spots[h%5],emo=EMO[h]||'happy',dur=Math.max(.5,Math.abs(to-from)/(emo=='excited'?430:260)),q=clamp(since/dur),x=from+(to-from)*q,env=au.paused?0:ENV[t*30|0]||0,move=q<1;
+const hop=['excited','laugh','love'].includes(emo)?Math.abs(Math.sin(t*7))*14:0,shake=emo=='angry'?Math.sin(t*38)*5:emo=='fear'?Math.sin(t*55)*3:0,droop=emo=='sad'?.94:1;let top=1110;
+const im=move?P.full:P[POSEOF[emo]];
+if(im.width){out.save();if(move){const sn=Math.sin(t*10),H0=250,kk=H0/im.height,W0=im.width*kk,cut=.57;top=1268-H0;
+out.translate(x,1268-Math.abs(sn)*7);out.rotate(sn*.035);
+for(const d of[0,1])out.drawImage(im,d*im.width/2,im.height*cut,im.width/2,im.height*(1-cut),-W0/2+d*W0/2,-H0*(1-cut)-Math.max(0,d?sn:-sn)*15,W0/2,H0*(1-cut));
+out.drawImage(im,0,0,im.width,im.height*cut+2,-W0/2,-H0,W0,H0*cut+2*kk)}
+else{const hh=170*droop*(1+env*.04)*(1+.09*(1-clamp((since-dur)/.25))),ww=hh*im.width/im.height;top=1280-hh-hop;
+out.translate(x+shake,1280-hop);out.rotate(Math.sin(t*2.4)*.025+env*.025+(emo=='confused'?.07:emo=='sad'?-.06:0));if(emo=='sad')out.filter='saturate(.6) brightness(.85)';out.drawImage(im,-ww/2,-hh,ww,hh)}
+out.restore();
+// emotion marks beside the head
+const sym={surprised:'❗',thinking:'💭',confused:'❓',angry:'💢',sad:'💧',worried:'💦',fear:'💦',love:'❤️',proud:'✨',laugh:'😂',excited:'🎉'}[emo];
+if(sym){out.font='40px sans-serif';out.textAlign='center';const sx=x+(x>400?-85:85);out.fillStyle='#fff';
+for(let i=0;i<(emo=='love'||emo=='fear'?3:1);i++){const ph=(t*.8+i/3)%1;out.fillText(sym,sx+i*14,top+55+(emo=='sad'?ph*60:-ph*22))}}}}
 if(info[h]&&$('cPill').checked){out.save();out.globalAlpha=clamp(since/.4);out.font='28px sans-serif';out.textAlign='center';const iw=Math.min(680,out.measureText(info[h]).width+44);out.fillStyle='rgba(5,18,28,.72)';out.fillRect(360-iw/2,214,iw,52);out.fillStyle='#ffd98a';out.fillText(info[h],360,250,iw-30);out.restore()}
 // captions: 3 words at a time, spoken word in orange
 let l=0;while(l<CAP.length-1&&t>=CAP[l+1][0][1])l++;const ws=CAP[l];let i=0;while(i<ws.length-1&&t>=ws[i+1][1])i++;
@@ -99,7 +121,7 @@ const st=$('c').captureStream(30);st.addTrack(dst.stream.getAudioTracks()[0]);co
 mr.onstop=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));l.download='explainer.webm';l.click()};
 au.currentTime=0;au.onended=()=>mr.stop();mr.start();au.play();$('r').disabled=true};
 const rows=CAP.map(ws=>{const d=document.createElement('div');d.textContent=ws.map(x=>x[0]).join(' ');d.onclick=()=>au.currentTime=ws[0][1];$('script').append(d);return d});let cur;
-$('res').onchange=()=>{const w=+$('res').value;$('c').width=w;$('c').height=w*16/9;R.setSize(w,w*16/9,false)};
+$('res').onchange=()=>{const w=+$('res').value;$('c').width=w;$('c').height=w*16/9;R.setSize(w,w*16/9,false);comp.setSize(w,w*16/9)};
 $('spd').onchange=()=>au.playbackRate=+$('spd').value;$('fs').onclick=()=>$('c').requestFullscreen();
 onkeydown=e=>{if(e.code=='Space'){e.preventDefault();toggle()}if(e.key=='c')$('cCap').checked^=1;if(e.key=='ArrowRight')au.currentTime+=2;if(e.key=='ArrowLeft')au.currentTime-=2};
 (function loop(){let n=0;while(n<CAP.length-1&&au.currentTime>=CAP[n+1][0][1])n++;if(n!==cur){rows[cur]?.classList.remove('on');rows[n].classList.add('on');rows[n].scrollIntoView({block:'nearest'});cur=n}frame(au.currentTime);if(!au.paused)$('s').value=au.currentTime;requestAnimationFrame(loop)})();
