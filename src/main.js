@@ -6,7 +6,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const W=720,H=1280,$=id=>document.getElementById(id),au=$('a'),out=$('c').getContext('2d');
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1080,1920,false);R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;
-const S=new T.Scene(),cam=new T.PerspectiveCamera(45,W/H,.1,300);
+const S=new T.Scene(),cam=new T.PerspectiveCamera(45,W/H,.3,700);
 const hemi=new T.HemisphereLight(0xbfe4ff,0x1b4a55,1.6);S.add(hemi);const fill=new T.DirectionalLight(0x5fa8ff,.8);fill.position.set(18,8,14);S.add(fill);const sun=new T.DirectionalLight(0xffd9a0,2);sun.position.set(5,9,7);S.add(sun);
 const grad=new T.DataTexture(new Uint8Array([90,170,255]),3,1,T.RedFormat);grad.needsUpdate=true;
 const M=(c,o)=>new T.MeshToonMaterial({color:c,gradientMap:grad,...o}),ink=new T.MeshBasicMaterial({color:0x140c10,side:T.BackSide});
@@ -34,13 +34,13 @@ const sea=new T.Mesh(sg,new T.ShaderMaterial({uniforms:U,transparent:true,side:T
 vertexShader:WAVE+'void main(){vec3 p=position;p.y+=wave(p.xz).x;w=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
 fragmentShader:WAVE+`void main(){vec3 v=normalize(cameraPosition-w),m=wave(w.xz);float r=length(cameraPosition-w);
 vec2 g=vec2(ns(w.xz*2.3+t)+.5*ns(w.xz*6.-t*1.7),ns(w.xz*2.3-t*.8+9.)+.5*ns(w.xz*6.+t*1.3))-.75;
-vec3 n=normalize(vec3(-m.y-g.x*.28/(1.+r*.03),1.,-m.z-g.y*.28/(1.+r*.03)));
+m.yz/=1.+r*.012;vec3 n=normalize(vec3(-m.y-g.x*.07/(1.+r*.08),1.,-m.z-g.y*.07/(1.+r*.08)));
 if(cameraPosition.y<0.){float c=pow(ns(w.xz*.9+t*.6)*ns(w.xz*1.7-t*.5),2.);gl_FragColor=vec4(vec3(.02,.2,.27)+vec3(.3,.8,.8)*c,op);return;}
 float F=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 R=reflect(-v,n);float y=max(R.y,0.);
 vec3 sky=mix(vec3(.85,.42,.2),vec3(.05,.17,.36),pow(y,.45));
 vec3 c=mix(mix(vec3(.004,.04,.075),vec3(.01,.22,.24),clamp(m.x*1.6+.4,0.,1.)),sky,F);
-float q=max(dot(R,sun),0.);c+=vec3(1.,.6,.25)*(pow(q,350.)*5.+pow(q,30.)*.35);
-float fn=ns(w.xz*3.+vec2(0,t))*ns(w.xz*9.);
+float q=max(dot(R,sun),0.);c+=vec3(1.,.6,.25)*(pow(q,120.)*1.6+pow(q,20.)*.25);
+float fn=ns(w.xz*1.2+vec2(0,t*.6))*.6;
 float fo=smoothstep(.3,.6,m.x/max(A,1.)+fn*.25)*.6;
 float back=sz-11.-w.z,side=abs(w.x);
 float wk=sh*step(0.,back)*exp(-back*.035)*(smoothstep(1.2+back*.16,.2,side)*.7+smoothstep(.9,0.,abs(side-1.6-back*.28)));
@@ -78,9 +78,7 @@ const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
 const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
 for(const g of[up,down])g.traverse(o=>{if(o.isMesh){o.material.depthTest=false;o.material.transparent=true;o.renderOrder=o.material.side===T.BackSide?8:9}});
 // timeline: scene starts snap to the quietest moment near each target
-const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new T.Vector2(540,960),.42,.5,.82));comp.addPass(new OutputPass());
-// camera per scene: [angle0,angle1,height0,height1,distance0,distance1,targetX,targetY,targetZ,fov]
-const MOVE=[[.2,.95,26,8,48,34,0,1,0,45],[1.2,.75,5,2.5,15,10,4,.5,3,42],[1.6,1.15,3,8,42,31,0,1,0,45],[1.25,1.95,-2.5,-5,34,23,0,-.5,0,50],[.65,1.35,19,11,34,22,0,0,0,42],[.35,1.05,23,8,29,19,0,0,0,42],[0,.3,2,6,40,30,0,1.5,0,45],[2.7,3.05,5,18,22,55,0,1,0,48],[-.3,.3,6,3,16,12,0,.3,3,42],[.85,.3,1.5,5,32,22,0,1,0,55]];
+const comp=new EffectComposer(R,new T.WebGLRenderTarget(1080,1920,{samples:4,type:T.HalfFloatType}));comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new T.Vector2(540,960),.22,.5,.9));comp.addPass(new OutputPass());
 // light per scene: [sun colour,sun power,sky power,exposure]
 const LIGHT=[[0xffc27a,3,1.3,1],[0xffe2b0,1.4,1.6,1.05],[0xfff0d0,2.4,1.8,1.05],[0x7fd8ff,2,2.2,1.25],[0xffd9a0,1.3,2,1.1],[0xffc890,1.6,1.5,1.05],[0xff9a55,3.2,1,1],[0xff8a40,3.4,1,1],[0xffe8c0,1.6,1.7,1.05],[0x8fa8c8,1.2,.7,.55]];
 // emotion per line -> pose
@@ -93,30 +91,41 @@ const D=ENV.length/30,first=[0,1,2,7,11,16,18,24,27,32],kind=[0,1,0,8,3,2,4,5,6,
 const starts=CAP.map(l=>l[0][1]),line=[0,1,0,9,0,2,2,8,8,8,8,3,3,3,3,3,2,0,4,4,4,4,2,0,5,5,5,9,6,6,6,9,7,2,3,1,0,2,7];kind.length=0;kind.push(...line);
 const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats','Against the storm'];
 const shots=[[22,5,32],[10,3,13],[36,3,6],[30,-3.5,16],[20,9,26],[18,14,24],[7,1.6,36],[26,5,-44],[1,4,13],[17,3.5,24]];
-const clamp=v=>Math.min(1,Math.max(0,v)),V=new T.Vector3();
+const clamp=v=>Math.min(1,Math.max(0,v)),ease=x=>x*x*x*(x*(x*6-15)+10);
+const SHIP=[[.3,.55,30,22,50,42,0,0,0,45],[-.12,.12,2.2,3,27,22,0,1.2,6,40],[2.55,2.85,7,10,36,31,0,1,-5,44],[1.55,1.4,3,4,60,52,0,1,0,42],[.02,.01,55,44,6,6,0,0,0,48],[.95,.7,1.1,1.8,23,19,0,1,7,52],[-2.5,-2.15,16,12,42,36,0,1,-3,42],[-.8,-1.05,6,9,26,22,0,1.5,5,46],[3.14,3,3,8,30,40,0,2,-8,48],[.6,.9,12,7,20,17,0,1,8,38],[-1.5,-1.3,18,24,48,44,0,0,0,44],[2,1.75,1.5,2.5,34,29,0,1,-7,46]];
+const PROP={1:[[.5,.7,4,3,13,11,4,.8,3,42],[-.6,-.4,9,7,9,8,4,0,3,45],[1.5,1.3,1.2,1.8,10,8,4,1,3,48],[0,.1,14,11,4,4,4,0,3,50]],
+3:[[1.2,1.5,-2.5,-3.5,32,27,0,-.5,0,50],[.3,.55,-6,-4,28,24,0,0,4,55],[-1.3,-1,-1.5,-2.5,26,22,0,-.5,-4,48],[2.6,2.3,-8,-6,30,26,0,0,-3,52]],
+8:[[0,.15,3,3.6,18,15,0,.3,3,42],[-.55,-.35,7,6,15,13,0,0,3,42],[.6,.4,1.4,1.8,16,13,0,.6,3,44],[.1,-.1,13,11,9,8,0,0,3,46]]};
+const SEG=[],used={};let ns_=0;CAP.forEach((l,j)=>{const a=starts[j],b=starts[j+1]||D,k=kind[j],n=Math.ceil((b-a)/6);for(let p=0;p<n;p++){let v;if(PROP[k]){const c=used[k]=(used[k]||0)+1;v=[...PROP[k][(c-1)%4]];const r=(c-1)/4|0;v[0]+=r*.9;v[1]+=r*.9}else{const c=ns_++;v=[...SHIP[(c*5)%12]];const r=c/12|0;v[0]+=r*.45;v[1]+=r*.45;v[2]*=1+r*.25;v[3]*=1+r*.25;v[4]*=1-r*.08;v[5]*=1-r*.08}SEG.push({t:a+(b-a)*p/n,e:a+(b-a)*(p+1)/n,k,v})}});
+const pose=(g,q)=>{const v=g.v,e=q*.35+ease(q)*.65,m=(i)=>v[i]+(v[i+1]-v[i])*e;return[m(0),m(2),m(4),v[6],v[7],v[8],v[9]]};
+const mk=()=>{const c=document.createElement('canvas');c.width=720;c.height=1280;return c},lastC=mk(),prevC=mk(),lc=lastC.getContext('2d'),pc=prevC.getContext('2d');let si=-1,lastT=-9,fade=false;
 function frame(t){let j=0;while(j<starts.length-1&&t>=starts[j+1])j++;const k=kind[j],u=t-starts[j],n=u/3.5|0,env=ENV[t*30|0]||0;
 U.t.value=t;U.A.value=k==9?3.2:1;
 ball8.visible=bowl.visible=k==8;ball8.position.set(-1.6,2.5-4*clamp((u-1)/3),3);bowl.position.set(1.6,.45+.08*Math.sin(t*2),3);ship.visible=k!=8&&k!=1;
 ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.16*Math.exp(-u/5):k==9?.11:.02);ship.rotation.x=k==9?.05*Math.sin(t*1.5):0;
-rain.visible=k==9;rain.position.y=-(t*18%10);R.toneMappingExposure=k==9?.45+(t%3.1<.1?1:0):1;
-splash.visible=k==1||k==8||k==9;const sp=splash.geometry.attributes.position;for(let i=0;i<500;i++){const q=(t*.9+i*.137)%1,a=i*2.4,r=q*(1+i%5*.5);if(k==9)sp.setXYZ(i,Math.cos(a)*r+(i%2?2:-2),q*(1-q)*14,8+Math.sin(a)*r*2);else sp.setXYZ(i,(k==8?-1.6:4)+Math.cos(a)*r,q*(1-q)*6,3+Math.sin(a)*r)}sp.needsUpdate=true;
-const cut=k>=4&&k<=6;for(const q of[shell,top]){q.opacity=cut?.42:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
+rain.visible=false;rain.position.y=-(t*18%10);R.toneMappingExposure=k==9?.45+(t%3.1<.1?1:0):1;
+splash.visible=false;const sp=splash.geometry.attributes.position;for(let i=0;i<500;i++){const q=(t*.9+i*.137)%1,a=i*2.4,r=q*(1+i%5*.5);if(k==9)sp.setXYZ(i,Math.cos(a)*r+(i%2?2:-2),q*(1-q)*14,8+Math.sin(a)*r*2);else sp.setXYZ(i,(k==8?-1.6:4)+Math.cos(a)*r,q*(1-q)*6,3+Math.sin(a)*r)}sp.needsUpdate=true;
+const cut=k>=4&&k<=6;key.intensity=cut?.6:1.7;for(const q of[shell,top]){q.opacity=cut?.42:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
 tanks.forEach(m=>{m.scale.y=k==6?.2+clamp(u/6):.2;m.position.y=-.9+.25*m.scale.y});
-stone.visible=k==1;stone.position.y=3.5-clamp((u-.5)/2)*7;stone.rotation.set(t,t*.7,0);
+stone.visible=k==1;stone.position.y=3.5-clamp((u%3-.5)/2)*3.4;stone.rotation.set(t,t*.7,0);
 up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(k==7?5:3,-.5,k==7?2:5);down.position.set(k==7?-5:3,5,k==7?2:-5);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
 U.op.value=k==3||cut?.5:1;sea.material.depthWrite=!(k==3||cut);ship.position.z=foam.position.z=k==7?u*.7:0;
-// camera: new framing every 3.5 s with drift
-const v=MOVE[k],dur=(starts[j+1]||D)-starts[j],q0=clamp(u/dur),e=q0*q0*(3-2*q0),mix=(a,b)=>a+(b-a)*e,az=mix(v[0],v[1])+Math.sin(t*.6)*.012,dist=mix(v[4],v[5]),jit=k==9?.35:.04;
-cam.position.set(v[6]+Math.sin(az)*dist+Math.sin(t*13)*jit,mix(v[2],v[3])+Math.sin(t*17)*jit,v[8]+Math.cos(az)*dist);cam.fov=v[9]-2*e;cam.updateProjectionMatrix();cam.lookAt(v[6],v[7],v[8]);key.position.set(cam.position.x-v[6]+6,10,cam.position.z-v[8]);cam.updateMatrixWorld();
-const lt=LIGHT[k];sun.color.setHex(lt[0]);sun.intensity=lt[1];hemi.intensity=lt[2];sun.position.set(-20+Math.sin(t*.15)*8,18,-12);R.toneMappingExposure=lt[3]*.82+(k==9&&t%3.1<.12?1.3:0);
+let i_=0;while(i_<SEG.length-1&&t>=SEG[i_+1].t)i_++;const g_=SEG[i_],su=t-g_.t;
+let c_=pose(g_,clamp(su/(g_.e-g_.t)));
+if(i_&&SEG[i_-1].k===k){const o=pose(SEG[i_-1],1),b=ease(clamp(su/1.8));o[0]+=Math.round((c_[0]-o[0])/6.2832)*6.2832;c_=c_.map((x,n)=>o[n]+(x-o[n])*b)}
+const[az,hy,dist,tx,ty,tz0,fov]=c_,tz=tz0+ship.position.z;
+cam.position.set(tx+Math.sin(az)*dist,hy,tz+Math.cos(az)*dist);cam.fov=fov;cam.updateProjectionMatrix();cam.lookAt(tx,ty,tz);key.position.set(cam.position.x-tx+6,10,cam.position.z-tz);
+if(k==2||k==7){const rx=Math.cos(az)*3,rz=-Math.sin(az)*3;up.position.set(tx+rx,-.5,tz+rz);down.position.set(tx-rx,5,tz-rz)}
+const lt=LIGHT[k];sun.color.setHex(lt[0]);sun.intensity=lt[1];hemi.intensity=lt[2];sun.position.set(-20+Math.sin(t*.15)*8,18,-12);R.toneMappingExposure=lt[3]*.82;
 const under=cam.position.y<0;U.sz.value=ship.position.z;U.sh.value=ship.visible?1:0;shafts.visible=under||k==1;
 bub.visible=under||k==1||k==8;for(let i=0;i<260;i++){const q=(t*(.12+i%5*.03)+i*.618)%1,near=k==1||k==8,cx=k==1?4:k==8?-1.6:Math.sin(i*12.9)*14,cz=near?3:Math.cos(i*7.3)*16;bm.makeScale(.4+i%4*.4,.4+i%4*.4,.4+i%4*.4).setPosition(cx+Math.sin(t*2+i)*(near?.6:.3),-7+q*7,cz+(near?Math.cos(i)*.6:0));bub.setMatrixAt(i,bm)}bub.instanceMatrix.needsUpdate=true;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
 comp.render();out.setTransform($('c').width/720,0,0,$('c').width/720,0,0);out.drawImage(R.domElement,0,0,W,H);
-const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0,W,H);out.globalAlpha=1}
+if(i_!==si){fade=si>=0&&Math.abs(t-lastT)<.5&&SEG[si].k!==k;if(fade){pc.drawImage(lastC,0,0)}si=i_}
+lc.drawImage(R.domElement,0,0,720,1280);lastT=t;
+if(fade&&su<.8){out.globalAlpha=1-ease(su/.8);out.drawImage(prevC,0,0);out.globalAlpha=1}
 let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const since=t-CAP[h][0][1];
 
 const vg=out.createRadialGradient(360,560,260,360,640,860);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,8,18,.7)');out.fillStyle=vg;out.fillRect(0,0,720,1280);
-out.fillStyle='rgba(255,220,160,.35)';for(let i=0;i<70;i++){out.beginPath();out.arc((i*137+t*(6+i%5*3))%720,(i*89+1280-t*(4+i%7))%1280,1+i%3*.7,0,7);out.fill()}
 out.globalAlpha=1;
 if($('cHost').checked){const spots=[130,590,360,170,550],from=h?spots[(h-1)%5]:-80,to=spots[h%5],emo=EMO[h]||'happy',dur=Math.max(.5,Math.abs(to-from)/(emo=='excited'?430:260)),q=clamp(since/dur),x=from+(to-from)*q,env=au.paused?0:ENV[t*30|0]||0,move=q<1;
 const hop=['excited','laugh','love'].includes(emo)?Math.abs(Math.sin(t*7))*14:0,shake=emo=='angry'?Math.sin(t*38)*5:emo=='fear'?Math.sin(t*55)*3:0,droop=emo=='sad'?.94:1;let top=1110;
