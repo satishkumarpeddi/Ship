@@ -38,8 +38,9 @@ const foam=G();for(let i=0;i<60;i++){const o=add(foam,new T.CircleGeometry(.2+i*
 const inner=G(ship),tanks=[];for(let z=-8.4;z<9;z+=2.8)add(inner,box(3,1.8,.1),PB(0xcfd6da),0,0,z,false);
 for(const x of[-1,1])tanks.push(add(inner,box(1,.5,17),0x34d3e8,x*.9,-.65,0));
 // rain and spray
-function dots(n,size){const g=new T.BufferGeometry(),a=new Float32Array(n*3);for(let i=0;i<a.length;i++)a[i]=((Math.sin(i*91.7)*4375.5)%1)*(i%3==1?30:40);g.setAttribute('position',new T.BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xd8eef5,size,transparent:true,opacity:.7}));p.frustumCulled=false;S.add(p);return p}
-const rain=dots(3000,.12),splash=dots(500,.22);
+const dc=document.createElement('canvas');dc.width=dc.height=32;const dx=dc.getContext('2d');dx.fillStyle='#000';dx.fillRect(0,0,32,32);dx.fillStyle='#fff';dx.beginPath();dx.arc(16,16,14,0,7);dx.fill();const dot=new T.CanvasTexture(dc);
+function dots(n,size){const g=new T.BufferGeometry(),a=new Float32Array(n*3);for(let i=0;i<a.length;i++)a[i]=((Math.sin(i*91.7)*4375.5)%1)*(i%3==1?30:40);g.setAttribute('position',new T.BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:0xd8eef5,size,alphaMap:dot,depthWrite:false,transparent:true,opacity:.7}));p.frustumCulled=false;S.add(p);return p}
+const rain=dots(3000,.12),splash=dots(500,.13);
 // stone, arrows
 const stone=add(S,new T.DodecahedronGeometry(.8),0x6c7378,4,3,3);
 function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,dir,0);add(g,new T.ConeGeometry(.5,.8,16),c,0,dir*2.3,0).rotation.z=dir<0?Math.PI:0;return g}
@@ -61,7 +62,7 @@ ripple.offset.set(t*.012,t*.02);
 ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.16*Math.exp(-u/5):k==9?.11:.02);ship.rotation.x=k==9?.05*Math.sin(t*1.5):0;
 rain.visible=k==9;rain.position.y=-(t*18%10);R.toneMappingExposure=k==9?.45+(t%3.1<.1?1:0):1;
 splash.visible=k==1||k==8||k==9;const sp=splash.geometry.attributes.position;for(let i=0;i<500;i++){const q=(t*.9+i*.137)%1,a=i*2.4,r=q*(1+i%5*.5);if(k==9)sp.setXYZ(i,Math.cos(a)*r+(i%2?2:-2),q*(1-q)*14,8+Math.sin(a)*r*2);else sp.setXYZ(i,(k==8?-1.6:4)+Math.cos(a)*r,q*(1-q)*6,3+Math.sin(a)*r)}sp.needsUpdate=true;
-const cut=k>=4&&k<=6;for(const q of[shell,top]){q.opacity=cut?.18:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
+const cut=k>=4&&k<=6;for(const q of[shell,top]){q.opacity=cut?.42:1;q.depthWrite=!cut}foam.visible=k!=8&&k!=1;inner.visible=cut;deck.visible=k!=4;
 tanks.forEach(m=>{m.scale.y=k==6?.2+clamp(u/6):.2;m.position.y=-.9+.25*m.scale.y});
 stone.visible=k==1;stone.position.y=3.5-clamp((u-.5)/2)*7;stone.rotation.set(t,t*.7,0);
 up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.position.set(5,-.5,2);down.position.set(-5,3,2);up.scale.setScalar(g*1.8);down.scale.setScalar(g*1.8);
