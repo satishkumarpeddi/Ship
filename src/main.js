@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {host as puppet} from './host.js';
 const W=720,H=1280,$=id=>document.getElementById(id),au=$('a'),out=$('c').getContext('2d');
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1080,1920,false);R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(45,W/H,.1,300);
@@ -39,9 +40,10 @@ function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,di
 const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
 const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
 // timeline: scene starts snap to the quietest moment near each target
-// 2D host: one pose per narration line
-const P={};for(const k in POSES){P[k]=new Image();P[k].src=POSES[k]}
 const acting='explain think shock shrug think point explain explain warn cheer laugh think explain point thumb explain point laugh think explain point explain thumb cheer warn shock warn shrug explain point think warn think shrug explain laugh cross thumb cheer'.split(' ');
+const shot=[16,6,0,6,1,-1,14,-1,-1,13,-1,5,5,-1,12,1,-1,8,16,11,9,17,14,0,3,7,7,4,-1,2,11,10,0,-1,1,6,8,-1,16];
+const PL=PLATES.map(u=>{if(!u)return 0;const i=new Image();i.src=u;return i});
+const spot=[170,540,360,190,530];
 const D=ENV.length/30,first=[0,1,2,7,11,16,18,24,27,32],kind=[0,1,0,8,3,2,4,5,6,7];
 const starts=first.map(i=>CAP[i][0][1]);
 const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats'];
@@ -58,17 +60,21 @@ up.visible=k==2||k==3||k==7;down.visible=k==2||k==7;const g=clamp(u/1.5);up.posi
 sea.material.opacity=k==3||cut?.55:.93;ship.position.z=foam.position.z=k==7?u*.7:0;
 // camera: new framing every 3.5 s with drift
 const s=shots[k],z=[1,.78,1.15][n%3],a=(n%2?-.25:0)+(u%3.5)*.025;cam.position.set(s[0]*z,s[1]*z,s[2]*z).applyAxisAngle(T.Object3D.DEFAULT_UP,a);cam.lookAt(0,k==1||k==8?0:1,0);const under=cam.position.y<0;S.fog.color.copy(under?deep:haze);S.fog.near=under?5:70;S.fog.far=under?90:240;sky.visible=!under;S.background=deep;cam.updateMatrixWorld();
-R.render(S,cam);out.setTransform(1.5,0,0,1.5,0,0);out.drawImage(R.domElement,0,0,W,H);
+R.render(S,cam);out.setTransform($('c').width/720,0,0,$('c').width/720,0,0);out.drawImage(R.domElement,0,0,W,H);
 const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0,W,H);out.globalAlpha=1}
+let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const since=t-CAP[h][0][1],im=PL[shot[h]];
+if(im&&im.complete&&im.width){out.save();out.globalAlpha=clamp(since/.25+.2);out.filter='blur(22px) brightness(.45)';out.drawImage(im,-200,-40,1120,1360);out.filter='none';
+const zm=1.12+since*.025,w=Math.max(720,Math.min(1100,800*im.width/im.height))*zm,hh=w*im.height/im.width,dx=(h%2?1:-1)*(30-since*12);out.shadowColor='#000';out.shadowBlur=40;out.drawImage(im,360-w/2+dx,540-hh/2,w,hh);out.restore()}
+out.globalAlpha=$('cPill').checked?1:0;
 out.font='bold 40px sans-serif';out.textAlign='center';const w=out.measureText(pills[k]).width+56;out.fillStyle='#fff';out.beginPath();out.roundRect(360-w/2,120,w,76,38);out.fill();out.fillStyle='#10222e';out.fillText(pills[k],360,172);
-// host sits on the bottom edge, below the captions; bobs with the voice
-let h=0;while(h<CAP.length-1&&t>=CAP[h+1][0][1])h++;const im=P[acting[h]||'explain'];
-if(im.complete&&im.width){const pop=1+.05*(1-clamp((t-CAP[h][0][1])/.2)),hh=255*pop*(1+env*.025),ww=hh*im.width/im.height;out.drawImage(im,360-ww/2,H-hh,ww,hh)}
+out.globalAlpha=1;
+if($('cHost').checked){const from=h?spot[(h-1)%5]:-90,to=spot[h%5],dur=Math.max(.6,Math.abs(to-from)/260),q=clamp(since/dur),walk=q<1;
+puppet(out,{t,x:from+(to-from)*q,y:1262,walk,face:walk?Math.sign(to-from):0,now:acting[h],prev:acting[h-1],k:clamp((since-dur*.6)/.3),mouth:au.paused?0:ENV[t*30|0]||0})}
 // captions: 3 words at a time, spoken word in orange
 let l=0;while(l<CAP.length-1&&t>=CAP[l+1][0][1])l++;const ws=CAP[l];let i=0;while(i<ws.length-1&&t>=ws[i+1][1])i++;
 const ch=ws.slice(i-i%3,i-i%3+3);out.font='bold 44px "Noto Sans Telugu",sans-serif';out.textAlign='left';
 const gap=14,tw=ch.reduce((a,x)=>a+out.measureText(x[0]).width+gap,-gap),f=Math.min(1,648/tw);
-out.save();out.translate(360-tw*f/2,998);out.scale(f,f);let x=0;out.lineWidth=7;out.lineJoin='round';out.strokeStyle='#08141c';
+out.save();out.globalAlpha=$('cCap').checked?1:0;out.translate(360-tw*f/2,$('cHost').checked?900:998);out.scale(f,f);let x=0;out.lineWidth=7;out.lineJoin='round';out.strokeStyle='#08141c';
 for(const q of ch){out.strokeText(q[0],x,0);out.fillStyle=q==ws[i]?'#FC8624':'#fff';out.fillText(q[0],x,0);x+=out.measureText(q[0]).width+gap}out.restore();
 out.font='24px sans-serif';out.fillStyle='rgba(255,255,255,.45)';out.fillText('@SatishKumarPeddi',24,44)}
 $('s').max=D;$('s').oninput=()=>au.currentTime=+$('s').value;
@@ -77,4 +83,8 @@ $('r').onclick=()=>{const ac=new AudioContext(),dst=ac.createMediaStreamDestinat
 const st=$('c').captureStream(30);st.addTrack(dst.stream.getAudioTracks()[0]);const mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);
 mr.onstop=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));l.download='explainer.webm';l.click()};
 au.currentTime=0;au.onended=()=>mr.stop();mr.start();au.play();$('r').disabled=true};
-(function loop(){frame(au.currentTime);if(!au.paused)$('s').value=au.currentTime;requestAnimationFrame(loop)})();
+const rows=CAP.map(ws=>{const d=document.createElement('div');d.textContent=ws.map(x=>x[0]).join(' ');d.onclick=()=>au.currentTime=ws[0][1];$('script').append(d);return d});let cur;
+$('res').onchange=()=>{const w=+$('res').value;$('c').width=w;$('c').height=w*16/9;R.setSize(w,w*16/9,false)};
+$('spd').onchange=()=>au.playbackRate=+$('spd').value;$('fs').onclick=()=>$('c').requestFullscreen();
+onkeydown=e=>{if(e.code=='Space'){e.preventDefault();toggle()}if(e.key=='c')$('cCap').checked^=1;if(e.key=='ArrowRight')au.currentTime+=2;if(e.key=='ArrowLeft')au.currentTime-=2};
+(function loop(){let n=0;while(n<CAP.length-1&&au.currentTime>=CAP[n+1][0][1])n++;if(n!==cur){rows[cur]?.classList.remove('on');rows[n].classList.add('on');rows[n].scrollIntoView({block:'nearest'});cur=n}frame(au.currentTime);if(!au.paused)$('s').value=au.currentTime;requestAnimationFrame(loop)})();
