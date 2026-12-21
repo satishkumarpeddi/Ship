@@ -24,6 +24,7 @@ for(const x of[-1,1])tanks.push(add(inner,box(1,.5,6.6),0x34d3e8,x*.75,-.65,0));
 const stone=add(S,new T.DodecahedronGeometry(.8),0x6c7378,4,3,3);
 function arrow(c,dir){const g=G();add(g,new T.CylinderGeometry(.18,.18,2),c,0,dir,0);add(g,new T.ConeGeometry(.5,.8,16),c,0,dir*2.3,0).rotation.z=dir<0?Math.PI:0;return g}
 const up=arrow(0x52d273,1),down=arrow(0xff5a4d,-1);
+const ball8=add(S,ball(.8),0x8d969c),bowl=G();add(bowl,new T.SphereGeometry(1.4,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),M(0x8d969c,{side:T.DoubleSide}),0,0,0,false);
 // host on a jetty
 const host=G();add(host,box(2.6,.3,2),0x8b5a36,0,-.15,0);
 for(const x of[-.22,.22]){add(host,cap(.16,.8),0x35588c,x,.56,0);add(host,box(.3,.18,.5),0xf4f4f4,x,.1,.08)}
@@ -34,13 +35,14 @@ for(let i=0;i<18;i++){const a=i*2.4,r=.12+(i%5)*.09;add(head,ball(.22),0x2b1710,
 const eyes=[-.19,.19].map(x=>{const e=G(head);e.position.set(x,.08,.5);add(e,ball(.13),0xffffff);add(e,ball(.065),0x3a1d10,0,0,.11,false);add(head,box(.24,.06,.06),0x2b1710,x,.29,.53,false);return e});
 const mouth=add(head,ball(.12),0x4a0d12,0,-.2,.6,false);
 // timeline: scene starts snap to the quietest moment near each target
-const D=ENV.length/30,quiet=t=>{let b=t*30|0;for(let i=Math.max(0,b-45);i<Math.min(ENV.length,b+45);i++)if(ENV[i]<ENV[b])b=i;return b/30};
-const starts=[0,.09,.2,.34,.48,.62,.76,.9].map((f,i)=>i?quiet(f*D):0);
-const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats'];
-const shots=[[13,6,15],[10,3,13],[0,4,17],[15,2,6],[9,5,13],[8,9,9],[0,2,15],[14,8,16]];
+const D=ENV.length/30,first=[0,1,2,7,11,16,18,24,27,32],kind=[0,1,0,8,3,2,4,5,6,7];
+const starts=first.map(i=>CAP[i][0][1]);
+const pills=['Heavy ship, still floats?','A stone sinks','Water pushes up','Displaced water','Hollow hull, mostly air','Separate compartments','Ballast keeps it steady','So, it floats','Solid sinks, bowl floats'];
+const shots=[[13,6,15],[10,3,13],[0,4,17],[15,2,6],[9,5,13],[8,9,9],[0,2,15],[14,8,16],[1,4,13]];
 const clamp=v=>Math.min(1,Math.max(0,v)),V=new T.Vector3();
-function frame(t){let k=0;while(k<7&&t>=starts[k+1])k++;const u=t-starts[k],n=u/3.5|0,env=ENV[t*30|0]||0;
+function frame(t){let j=0;while(j<starts.length-1&&t>=starts[j+1])j++;const k=kind[j],u=t-starts[j],n=u/3.5|0,env=ENV[t*30|0]||0;
 const p=sg.attributes.position;for(let i=0;i<p.count;i++){const x=base[i*3],z=base[i*3+2];p.setY(i,.16*Math.sin(x*.7+t*1.6)+.12*Math.sin(z*.9+t*2.1)-.2)}p.needsUpdate=true;sg.computeVertexNormals();
+ball8.visible=bowl.visible=k==8;ball8.position.set(-1.6,2.5-4*clamp((u-1)/3),3);bowl.position.set(1.6,.45+.08*Math.sin(t*2),3);ship.visible=k!=8;
 ship.position.y=.15+.08*Math.sin(t*1.3);ship.rotation.z=Math.sin(t*1.1)*(k==6?.14*Math.exp(-u/8):.02);
 const cut=k>=4&&k<=6;shell.opacity=cut?.22:1;shell.depthWrite=!cut;inner.visible=cut;deck.visible=k!=4;
 tanks.forEach(m=>{m.scale.y=k==6?.2+clamp(u/6):.2;m.position.y=-.9+.25*m.scale.y});
@@ -56,8 +58,15 @@ mouth.scale.set(1,.15+env*.9,.4);const bl=(t%3.7)<.14?.1:1;eyes.forEach(e=>e.sca
 head.rotation.set(env*.08,.15*Math.sin(t*.9),.05*Math.sin(t*1.4));
 const point=n%2;arms[1].rotation.z=point?2.1:.25+env*.5;arms[0].rotation.z=point?-.2:-.25-env*.5;
 R.render(S,cam);out.drawImage(R.domElement,0,0);
-const blur=1-clamp(Math.min(u,starts[k+1]?starts[k+1]-t:9)/.25);if(k&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0);out.globalAlpha=1}
-out.font='bold 40px sans-serif';out.textAlign='center';const w=out.measureText(pills[k]).width+56;out.fillStyle='#fff';out.beginPath();out.roundRect(360-w/2,120,w,76,38);out.fill();out.fillStyle='#10222e';out.fillText(pills[k],360,172)}
+const blur=1-clamp(Math.min(u,starts[j+1]?starts[j+1]-t:9)/.25);if(j&&blur>0){out.globalAlpha=.3*blur;for(const d of[-60,-30,30,60])out.drawImage(R.domElement,d*blur,0);out.globalAlpha=1}
+out.font='bold 40px sans-serif';out.textAlign='center';const w=out.measureText(pills[k]).width+56;out.fillStyle='#fff';out.beginPath();out.roundRect(360-w/2,120,w,76,38);out.fill();out.fillStyle='#10222e';out.fillText(pills[k],360,172);
+// captions: 3 words at a time, spoken word in orange
+let l=0;while(l<CAP.length-1&&t>=CAP[l+1][0][1])l++;const ws=CAP[l];let i=0;while(i<ws.length-1&&t>=ws[i+1][1])i++;
+const ch=ws.slice(i-i%3,i-i%3+3);out.font='bold 44px "Noto Sans Telugu",sans-serif';out.textAlign='left';
+const gap=14,tw=ch.reduce((a,x)=>a+out.measureText(x[0]).width+gap,-gap),f=Math.min(1,648/tw);
+out.save();out.translate(360-tw*f/2,998);out.scale(f,f);let x=0;out.lineWidth=7;out.lineJoin='round';out.strokeStyle='#08141c';
+for(const q of ch){out.strokeText(q[0],x,0);out.fillStyle=q==ws[i]?'#FC8624':'#fff';out.fillText(q[0],x,0);x+=out.measureText(q[0]).width+gap}out.restore();
+out.font='24px sans-serif';out.fillStyle='rgba(255,255,255,.45)';out.fillText('@SatishKumarPeddi',24,44)}
 $('s').max=D;$('s').oninput=()=>au.currentTime=+$('s').value;
 const toggle=()=>au.paused?au.play():au.pause();$('p').onclick=toggle;au.onplay=au.onpause=()=>$('p').textContent=au.paused?'Play':'Pause';
 $('r').onclick=()=>{const ac=new AudioContext(),dst=ac.createMediaStreamDestination(),src=ac.createMediaElementSource(au);src.connect(dst);src.connect(ac.destination);
